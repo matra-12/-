@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#0b0f1a" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <!-- منع التخزين المؤقت لضمان تحميل أحدث نسخة دائماً -->
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
@@ -100,7 +101,7 @@
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
     .tab-screen { display: none; }
-    .tab-screen.active { display: block; animation: fadeFast 0.15s ease-out; }
+    .tab-screen.active { display: block; animation: fadeFast 0.14s ease-out; }
     @keyframes fadeFast {
       from { opacity: 0.45; }
       to { opacity: 1; }
@@ -134,6 +135,7 @@
     .app-input::placeholder { color: #64748b; }
     .app-input:focus { border-color: #d4af37; }
 
+    /* نافذة تفاصيل المنتج وتكبير الصورة */
     .modal-overlay {
       position: fixed;
       inset: 0;
@@ -185,7 +187,7 @@
             <h1 id="headerStoreName" class="text-[13px] font-extrabold text-royal-text truncate">شركة الحموي وعبو التجارية</h1>
             <div class="flex items-center gap-1.5 mt-0.5">
               <span id="syncDot" class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
-              <span id="syncStatusText" class="text-[10px] font-bold text-royal-muted truncate">جاهز</span>
+              <span id="syncStatusText" class="text-[10px] font-bold text-royal-muted truncate">جارٍ المزامنة</span>
             </div>
           </div>
         </div>
@@ -211,7 +213,7 @@
           <div class="relative flex items-center gap-1.5">
             <div class="relative flex-1">
               <i class="fa-solid fa-magnifying-glass absolute right-3.5 top-1/2 -translate-y-1/2 text-royal-gold text-xs"></i>
-              <input id="homeSearchInput" type="text" oninput="syncSearch(this.value)" placeholder="ابحث باسم المنتج أو الماركة أو الرمز..." class="w-full h-11 app-input rounded-xl pr-9 pl-3 text-xs font-medium" />
+              <input id="homeSearchInput" type="text" oninput="syncSearch(this.value)" onkeyup="syncSearch(this.value)" placeholder="ابحث باسم المنتج أو الماركة أو الرمز..." class="w-full h-11 app-input rounded-xl pr-9 pl-3 text-xs font-medium" />
             </div>
             <button type="button" onclick="syncSearch(document.getElementById('homeSearchInput').value)" class="h-11 px-3.5 rounded-xl gold-btn text-xs font-extrabold shrink-0 tap">بحث</button>
           </div>
@@ -244,8 +246,11 @@
           </div>
 
           <div>
-            <h2 class="text-xs font-extrabold text-royal-muted mb-2 px-0.5">الأقسام</h2>
-            <div id="homeCategoryGrid" class="grid grid-cols-2 gap-2"></div>
+            <div class="flex items-center justify-between mb-2 px-0.5">
+              <h2 class="text-xs font-extrabold text-royal-muted">الأقسام</h2>
+              <button type="button" onclick="switchTab('categories')" class="text-[11px] font-bold text-royal-goldLight tap">الكل</button>
+            </div>
+            <div id="homeCategoryGrid" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5"></div>
           </div>
 
           <div>
@@ -262,7 +267,7 @@
           <div class="relative flex items-center gap-1.5">
             <div class="relative flex-1">
               <i class="fa-solid fa-magnifying-glass absolute right-3.5 top-1/2 -translate-y-1/2 text-royal-gold text-xs"></i>
-              <input id="catSearchInput" type="text" oninput="syncSearch(this.value)" placeholder="ابحث بالاسم أو رمز المنتج ضمن الأقسام..." class="w-full h-11 app-input rounded-xl pr-9 pl-3 text-xs font-medium" />
+              <input id="catSearchInput" type="text" oninput="syncSearch(this.value)" onkeyup="syncSearch(this.value)" placeholder="ابحث بالاسم أو رمز المنتج ضمن الأقسام..." class="w-full h-11 app-input rounded-xl pr-9 pl-3 text-xs font-medium" />
             </div>
             <button type="button" onclick="syncSearch(document.getElementById('catSearchInput').value)" class="h-11 px-3.5 rounded-xl gold-btn text-xs font-extrabold shrink-0 tap">بحث</button>
           </div>
@@ -659,56 +664,45 @@
     const PRODUCT_CODES_KEY = 'hamawi_sb_product_codes_v1';
 
     function formatOrderDateTime(isoOrDate) {
-      try {
-        const d = isoOrDate ? new Date(isoOrDate) : new Date();
-        if (isNaN(d.getTime())) return '';
-        const pad = (n) => String(n).padStart(2, '0');
-        const datePart = `${d.getFullYear()}/${pad(d.getMonth() + 1)}/${pad(d.getDate())}`;
-        const hours = d.getHours();
-        const minutes = pad(d.getMinutes());
-        const ampm = hours >= 12 ? 'م' : 'ص';
-        const h12 = pad(hours % 12 || 12);
-        return `${datePart} - ${h12}:${minutes} ${ampm}`;
-      } catch (e) {
-        return '';
-      }
+      const d = isoOrDate ? new Date(isoOrDate) : new Date();
+      if (isNaN(d.getTime())) return '';
+      const pad = (n) => String(n).padStart(2, '0');
+      const datePart = `${d.getFullYear()}/${pad(d.getMonth() + 1)}/${pad(d.getDate())}`;
+      const hours = d.getHours();
+      const minutes = pad(d.getMinutes());
+      const ampm = hours >= 12 ? 'م' : 'ص';
+      const h12 = pad(hours % 12 || 12);
+      return `${datePart} - ${h12}:${minutes} ${ampm}`;
     }
 
     function getLocalCodesMap() {
       try {
-        return JSON.parse(localStorage.getItem(PRODUCT_CODES_KEY) || '{}') || {};
+        return JSON.parse(localStorage.getItem(PRODUCT_CODES_KEY) || '{}');
       } catch (e) {
         return {};
       }
     }
 
-    function extractProductCode(p) {
+    function getProductCode(p) {
       if (!p) return '';
       const raw = p.code || p.sku || p.product_code || '';
       if (raw && String(raw).trim()) return String(raw).trim();
       const text = String(p.specs || p.description || '');
-      const m = text.match(/\[CODE:([^\]]+)\]/i) || text.match(/\[رمز:\s*([^\]]+)\]/i);
+      const m = text.match(/(?:كود|رمز|code|sku)\s*[:#\-]?\s*([A-Za-z0-9\-_]+)/i);
       return m ? m[1].trim() : '';
-    }
-
-    function cleanDescription(desc) {
-      return String(desc || '')
-        .replace(/\[CODE:([^\]]+)\]\s*/gi, '')
-        .replace(/\[رمز:\s*([^\]]+)\]\s*/gi, '')
-        .trim();
     }
 
     function matchesSearch(p, qRaw) {
       const q = String(qRaw || '').trim().toLowerCase();
       if (!q) return true;
       const qClean = q.replace(/[\s\-_#]+/g, '');
-      const code = extractProductCode(p).toLowerCase();
+      const code = getProductCode(p).toLowerCase();
       const codeClean = code.replace(/[\s\-_#]+/g, '');
       const name = String(p.name || '').toLowerCase();
       const brand = String(p.brand || p.brand_id || '').toLowerCase();
       const comp = String(p.company || '').toLowerCase();
       const compAr = comp === 'both' ? 'الحموي عبو' : (comp === 'abou' ? 'عبو' : 'الحموي');
-      const desc = cleanDescription(p.specs || p.description || '').toLowerCase();
+      const desc = String(p.specs || p.description || '').toLowerCase();
 
       return (code && (code.includes(q) || (qClean && codeClean.includes(qClean))))
         || name.includes(q)
@@ -718,32 +712,11 @@
         || desc.includes(q);
     }
 
-    function getCompanyLabel(comp) {
-      if (comp === 'both') return 'الحموي + عبو';
-      if (comp === 'abou') return 'عبو';
-      return 'الحموي';
-    }
-
     function saveLocalCache() {
       try {
         localStorage.setItem(CACHE_KEY, JSON.stringify({
           settings, categories, brands, branches, products
         }));
-      } catch (e) {}
-    }
-
-    function loadLocalCache() {
-      try {
-        const raw = localStorage.getItem(CACHE_KEY);
-        if (!raw) return;
-        const c = JSON.parse(raw);
-        if (c && typeof c === 'object') {
-          if (c.settings) settings = { ...DEFAULT_SETTINGS, ...c.settings };
-          if (Array.isArray(c.categories) && c.categories.length) categories = c.categories;
-          if (Array.isArray(c.brands) && c.brands.length) brands = c.brands;
-          if (Array.isArray(c.branches) && c.branches.length) branches = c.branches;
-          if (Array.isArray(c.products)) products = c.products;
-        }
       } catch (e) {}
     }
 
@@ -764,9 +737,7 @@
 
     function showToast(msg) {
       const el = document.getElementById('toast');
-      const txt = document.getElementById('toastText');
-      if (!el || !txt) return;
-      txt.textContent = msg;
+      document.getElementById('toastText').textContent = msg;
       el.classList.remove('opacity-0');
       el.classList.add('opacity-100');
       clearTimeout(window._toastT);
@@ -797,7 +768,7 @@
 
     async function sbFetch(path, options = {}) {
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 5000);
+      const timer = setTimeout(() => controller.abort(), 4000);
       try {
         const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
           ...options,
@@ -831,41 +802,34 @@
     }
 
     function applySettings() {
-      const nameEl = document.getElementById('headerStoreName');
-      if (nameEl) nameEl.textContent = settings.storeName || DEFAULT_SETTINGS.storeName;
+      document.getElementById('headerStoreName').textContent = settings.storeName || DEFAULT_SETTINGS.storeName;
 
       const waUrl = settings.whatsappChannelUrl || DEFAULT_SETTINGS.whatsappChannelUrl;
       document.getElementById('homeWaChannelBanner').href = waUrl;
       document.getElementById('waChannelCard').href = waUrl;
       document.getElementById('contactWaChannelBtn').href = waUrl;
 
-      const ordersPhone = String(settings.ordersWhatsapp || '963949535234').replace(/\D/g, '');
+      const ordersPhone = (settings.ordersWhatsapp || '963949535234').replace(/\D/g, '');
       document.getElementById('contactDirectWa').href = `https://wa.me/${ordersPhone}`;
-      document.getElementById('fbChannelCard').href = String(settings.facebookUrl || DEFAULT_SETTINGS.facebookUrl).trim();
+      document.getElementById('fbChannelCard').href = (settings.facebookUrl || DEFAULT_SETTINGS.facebookUrl).trim();
 
       const ytCard = document.getElementById('ytChannelCard');
       if (settings.youtubeUrl && settings.youtubeUrl.trim()) {
         ytCard.href = settings.youtubeUrl.trim();
         ytCard.classList.remove('hidden');
-      } else {
-        ytCard.classList.add('hidden');
-      }
+      } else ytCard.classList.add('hidden');
 
       const tgCard = document.getElementById('tgChannelCard');
       if (settings.telegramUrl && settings.telegramUrl.trim()) {
         tgCard.href = settings.telegramUrl.trim();
         tgCard.classList.remove('hidden');
-      } else {
-        tgCard.classList.add('hidden');
-      }
+      } else tgCard.classList.add('hidden');
 
       const accEl = document.getElementById('shamAccountLabel');
       if (settings.shamcashAccountName) {
         accEl.textContent = `اسم الحساب: ${settings.shamcashAccountName}`;
         accEl.classList.remove('hidden');
-      } else {
-        accEl.classList.add('hidden');
-      }
+      } else accEl.classList.add('hidden');
 
       document.getElementById('shamCodeDisplay').textContent = settings.shamcashCode || 'غير مضاف حالياً';
 
@@ -879,13 +843,6 @@
         qrImg.classList.add('hidden');
         qrPh.classList.remove('hidden');
       }
-    }
-
-    function setRefreshSpin(spinning) {
-      const i1 = document.getElementById('headerRefreshIcon');
-      const i2 = document.getElementById('ordersRefreshIcon');
-      if (i1) i1.classList.toggle('fa-spin', spinning);
-      if (i2) i2.classList.toggle('fa-spin', spinning);
     }
 
     async function syncFromSupabase(showMsg = false) {
@@ -922,15 +879,14 @@
           const localCodes = getLocalCodesMap();
           products = prodRows.map(p => ({
             id: p.id,
-            name: p.name || '',
-            code: String(p.code || p.sku || p.product_code || localCodes[p.id] || extractProductCode(p) || '').trim(),
+            name: p.name,
+            code: String(p.code || p.sku || p.product_code || localCodes[p.id] || getProductCode(p) || '').trim(),
             company: p.company || 'hamawi',
             category: p.category_id || '',
             brand: p.brand_id || '',
             priceUsd: Number(p.price || 0),
             unit: p.unit || '',
-            specs: cleanDescription(p.description || ''),
-            description: p.description || '',
+            specs: p.description || '',
             image: p.image_url || '',
             inStock: p.in_stock !== false
           }));
@@ -939,51 +895,56 @@
         if (myOrders.length) {
           const ids = myOrders.map(o => o.id).filter(Boolean).join(',');
           if (ids) {
-            try {
-              const ordRows = await sbFetch(`orders?id=in.(${encodeURIComponent(ids)})&select=id,status,created_at`);
-              if (Array.isArray(ordRows)) {
-                const map = new Map(ordRows.map(r => [r.id, r]));
-                myOrders = myOrders.map(o => {
-                  const remote = map.get(o.id);
-                  if (!remote) return o;
-                  const createdAt = remote.created_at || o.createdAt || '';
-                  return {
-                    ...o,
-                    status: remote.status || o.status,
-                    createdAt,
-                    createdAtStr: createdAt ? formatOrderDateTime(createdAt) : (o.createdAtStr || '')
-                  };
-                });
-                persistSavedOrders();
-              }
-            } catch (e) {}
+            const ordRows = await sbFetch(`orders?id=in.(${encodeURIComponent(ids)})&select=id,status,created_at`);
+            if (Array.isArray(ordRows)) {
+              const map = new Map(ordRows.map(r => [r.id, r]));
+              myOrders = myOrders.map(o => {
+                const remote = map.get(o.id);
+                if (!remote) return o;
+                const createdAt = remote.created_at || o.createdAt || '';
+                return {
+                  ...o,
+                  status: remote.status || o.status,
+                  createdAt,
+                  createdAtStr: createdAt ? formatOrderDateTime(createdAt) : (o.createdAtStr || '')
+                };
+              });
+              persistSavedOrders();
+            }
           }
         }
 
         saveLocalCache();
         setSyncStatus('live');
+        applySettings();
+        renderAll();
         if (showMsg) showToast('تم التحديث بنجاح');
       } catch (e) {
         setSyncStatus('local');
-        if (showMsg) showToast('تم التحديث محلياً');
-      } finally {
         applySettings();
         renderAll();
-        setRefreshSpin(false);
+        if (showMsg) showToast('تم التحديث محلياً');
       }
+    }
+
+    function setRefreshSpin(spinning) {
+      const i1 = document.getElementById('headerRefreshIcon');
+      const i2 = document.getElementById('ordersRefreshIcon');
+      if (i1) i1.classList.toggle('fa-spin', spinning);
+      if (i2) i2.classList.toggle('fa-spin', spinning);
     }
 
     window.manualResync = async () => {
       setRefreshSpin(true);
       await syncFromSupabase(true);
+      setTimeout(() => setRefreshSpin(false), 350);
     };
 
     window.setCompanyFilter = (comp) => {
       selectedCompany = comp;
       document.querySelectorAll('.company-btn').forEach(btn => {
         const active = btn.dataset.company === comp;
-        const isCat = Boolean(btn.closest('#screen-categories'));
-        btn.className = `company-btn text-[11px] tap ${isCat ? 'h-8 rounded-lg' : 'h-9 rounded-xl'} ${active ? 'font-extrabold gold-btn' : 'font-bold bg-royal-card border border-royal-border text-royal-muted'}`;
+        btn.className = `company-btn rounded-xl text-[11px] tap ${btn.closest('#screen-categories') ? 'h-8 rounded-lg' : 'h-9 rounded-xl'} ${active ? 'font-extrabold gold-btn' : 'font-bold bg-royal-card border border-royal-border text-royal-muted'}`;
       });
       renderHome();
       renderCategories();
@@ -1069,14 +1030,12 @@
 
     function productCardHtml(p) {
       const img = p.image || '';
-      const code = extractProductCode(p);
-      const compLabel = getCompanyLabel(p.company);
+      const code = getProductCode(p);
       return `
         <div class="bg-royal-card border border-royal-border rounded-2xl overflow-hidden flex flex-col">
           <div onclick="openProductModal('${p.id}')" class="relative h-28 bg-royal-soft flex items-center justify-center border-b border-royal-border overflow-hidden cursor-pointer">
             ${img ? `<img src="${img}" alt="${p.name}" onerror="this.style.display='none'" class="w-full h-full object-cover" />` : `<i class="fa-solid fa-box text-3xl text-royal-gold/70"></i>`}
             ${code ? `<span class="absolute top-1.5 right-1.5 text-[9px] font-mono font-extrabold px-1.5 py-0.5 rounded bg-black/75 border border-royal-gold/50 text-royal-goldLight">#${code}</span>` : ''}
-            <span class="absolute bottom-1.5 left-1.5 text-[9px] font-bold px-1.5 py-0.5 rounded bg-black/70 text-slate-200 border border-white/10">${compLabel}</span>
           </div>
           <div class="p-2.5 flex-1 flex flex-col justify-between gap-2">
             <div onclick="openProductModal('${p.id}')" class="cursor-pointer">
@@ -1111,7 +1070,7 @@
       document.getElementById('pdBrand').textContent = p.brand || '';
       document.getElementById('pdName').textContent = p.name || '';
       document.getElementById('pdPrice').textContent = fmtPrice(p.priceUsd) + (p.unit ? ` / ${p.unit}` : '');
-      document.getElementById('pdCompanyBadge').textContent = getCompanyLabel(p.company);
+      document.getElementById('pdCompanyBadge').textContent = p.company === 'both' ? 'الحموي وعبو التجارية' : (p.company === 'abou' ? 'شركة عبو التجارية' : 'شركة الحموي التجارية');
 
       const stockEl = document.getElementById('pdStockBadge');
       if (p.inStock === false) {
@@ -1124,7 +1083,7 @@
 
       const codeRow = document.getElementById('pdCodeRow');
       const codeEl = document.getElementById('pdCode');
-      const pdCodeVal = extractProductCode(p);
+      const pdCodeVal = getProductCode(p);
       if (pdCodeVal) {
         codeEl.textContent = pdCodeVal;
         codeRow.classList.remove('hidden');
@@ -1133,10 +1092,10 @@
         codeRow.classList.add('hidden');
       }
 
-      const cleanSpecs = cleanDescription(p.specs || p.description || '');
-      document.getElementById('pdSpecs').textContent = cleanSpecs || 'لا يوجد وصف إضافي لهذا المنتج حالياً.';
+      document.getElementById('pdSpecs').textContent = (p.specs && p.specs.trim()) ? p.specs.trim() : 'لا يوجد وصف إضافي لهذا المنتج حالياً.';
 
-      document.getElementById('pdAddToCartBtn').onclick = () => {
+      const addBtn = document.getElementById('pdAddToCartBtn');
+      addBtn.onclick = () => {
         addToCart(p.id);
         closeProductModal();
       };
@@ -1167,11 +1126,9 @@
     };
 
     window.syncSearch = (val) => {
-      searchQuery = String(val || '').trim();
-      const homeIn = document.getElementById('homeSearchInput');
-      const catIn = document.getElementById('catSearchInput');
-      if (homeIn && homeIn.value !== val) homeIn.value = val;
-      if (catIn && catIn.value !== val) catIn.value = val;
+      searchQuery = val.trim().toLowerCase();
+      document.getElementById('homeSearchInput').value = val;
+      document.getElementById('catSearchInput').value = val;
       renderHome();
       renderCategories();
     };
@@ -1195,9 +1152,9 @@
       `).join('');
 
       document.getElementById('homeCategoryGrid').innerHTML = categories.map(c => `
-        <button type="button" onclick="selectedCategory='${c.name}'; switchTab('categories');" class="px-3 py-2.5 rounded-xl text-xs font-bold bg-royal-card border border-royal-border text-royal-text flex items-center gap-2 text-right tap">
-          <i class="fa-solid ${c.icon || 'fa-box'} text-royal-gold text-sm shrink-0"></i>
-          <span class="truncate">${c.name}</span>
+        <button type="button" onclick="selectedCategory='${c.name}'; switchTab('categories');" class="shrink-0 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-royal-card border border-royal-border text-royal-text flex items-center gap-1.5 whitespace-nowrap tap">
+          <i class="fa-solid ${c.icon || 'fa-box'} text-royal-gold text-[11px] shrink-0"></i>
+          <span>${c.name}</span>
         </button>
       `).join('');
 
@@ -1207,12 +1164,10 @@
             const pComp = p.company || 'hamawi';
             return selectedCompany === 'all' || pComp === selectedCompany || pComp === 'both';
           });
-
       const titleEl = document.getElementById('homeProductsTitle');
       if (titleEl) {
         titleEl.textContent = searchQuery ? `نتائج البحث (${list.length})` : 'المنتجات';
       }
-
       document.getElementById('homeProductsGrid').innerHTML = list.length
         ? list.map(productCardHtml).join('')
         : (products.length === 0 ? emptyProductsHtml() : `<div class="col-span-2 bg-royal-card border border-royal-border rounded-2xl p-8 text-center text-xs font-bold text-royal-muted">لا توجد نتائج مطابقة للبحث "${searchQuery}"</div>`);
@@ -1268,8 +1223,7 @@
 
     window.switchTab = (tab) => {
       document.querySelectorAll('.tab-screen').forEach(s => s.classList.remove('active'));
-      const screen = document.getElementById(`screen-${tab}`);
-      if (screen) screen.classList.add('active');
+      document.getElementById(`screen-${tab}`).classList.add('active');
       document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
       document.getElementById('app-viewport').scrollTop = 0;
       if (tab === 'cart') renderCart();
@@ -1293,7 +1247,7 @@
     };
 
     window.copyShamCode = () => {
-      const code = String(settings.shamcashCode || '').trim();
+      const code = (settings.shamcashCode || '').trim();
       if (!code) { showToast('لا يوجد رمز محفظة مضاف حالياً'); return; }
       const ta = document.createElement('textarea');
       ta.value = code;
@@ -1344,13 +1298,8 @@
       const empty = document.getElementById('cartEmptyState');
       const filled = document.getElementById('cartFilledState');
       document.getElementById('cartClearBtn').classList.toggle('hidden', cart.length === 0);
-      if (!cart.length) {
-        empty.classList.remove('hidden');
-        filled.classList.add('hidden');
-        return;
-      }
-      empty.classList.add('hidden');
-      filled.classList.remove('hidden');
+      if (!cart.length) { empty.classList.remove('hidden'); filled.classList.add('hidden'); return; }
+      empty.classList.add('hidden'); filled.classList.remove('hidden');
 
       let totalUsd = 0;
       document.getElementById('cartItemsList').innerHTML = cart.map(item => {
@@ -1384,10 +1333,7 @@
       const shamSenderName = document.getElementById('shamSenderName').value.trim();
       const shamTransferId = document.getElementById('shamTransferId').value.trim();
 
-      if (!name || !phone || !address) {
-        showToast('يرجى تعبئة الاسم والهاتف والعنوان');
-        return;
-      }
+      if (!name || !phone || !address) { showToast('يرجى تعبئة الاسم والهاتف والعنوان'); return; }
       if (paymentMethod === 'shamcash' && (!shamSenderName || !shamTransferId)) {
         showToast('يرجى إدخال اسم حساب المرسل ورقم عملية التحويل');
         return;
@@ -1462,7 +1408,7 @@
         `الإجمالي: $${totalUsd.toLocaleString('en-US')} (${totalSyp.toLocaleString('en-US')} ل.س)`
       ];
 
-      const ordersPhone = String(settings.ordersWhatsapp || '963949535234').replace(/\D/g, '');
+      const ordersPhone = (settings.ordersWhatsapp || '963949535234').replace(/\D/g, '');
       const waUrl = `https://wa.me/${ordersPhone}?text=${encodeURIComponent(lines.join('\n'))}`;
 
       cart = [];
@@ -1513,8 +1459,6 @@
       }
     };
 
-    // بدء التشغيل السريع والآمن
-    loadLocalCache();
     loadSavedOrders();
     applySettings();
     renderAll();
